@@ -21,7 +21,6 @@ link_lists.bin
 
 # 进度和配置文件（可能需要保留模板）
 md5.text
-progress.md
 settings.json
 
 # 服务数据目录
