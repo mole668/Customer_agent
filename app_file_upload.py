@@ -1,0 +1,23 @@
+import streamlit as st
+import os
+
+st.set_page_config(page_title="文件上传", layout="centered")
+
+st.title("📄 TXT 文件上传")
+
+uploaded_file = st.file_uploader("选择要上传的 .txt 文件", type=["txt"])
+
+if uploaded_file is not None:
+    st.subheader("文件信息")
+    file_size = len(uploaded_file.getvalue())
+    st.write(f"**文件名：** {uploaded_file.name}")
+    st.write(f"**文件大小：** {file_size} 字节 ({file_size / 1024:.2f} KB)")
+    st.write(f"**文件类型：** {uploaded_file.type}")
+
+    raw_bytes = uploaded_file.getvalue()
+    try:
+        content = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        content = raw_bytes.decode("utf-8", errors="replace")
+    st.subheader("文件内容预览（前 100 字符）")
+    st.text(content[:100])
