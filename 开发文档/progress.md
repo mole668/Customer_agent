@@ -1,3 +1,19 @@
+## [2026-05-18 00:35:00] 完成 RAG 检索增强生成服务
+
+- 实现了 `rag.py`：`RagService` 类封装完整 RAG 链路
+  - LCEL 链：`itemgetter("input") → retriever → _format_docs → prompt_template → RunnableLambda(_log_prompt) → chat_model → StrOutputParser`
+  - `_format_docs`：将检索文档格式化为含片段编号、来源、时间戳的上下文；空结果返回提示信息
+  - `_log_prompt`：RunnableLambda 中间层，打印完整已填充提示词供调试
+- 扩展 `config_data.py` 新增 LLM 配置：
+  - `llm_flag`：LLM 切换标志（1=本地 Ollama，2=云端 DeepSeek V4）
+  - `llm_model="qwen2.5:7b"`、`llm_temperature=0.1`
+  - `deepseek_model` / `deepseek_base_url` / `deepseek_api_key`（llm_flag=2 时使用）
+- 扩展 `util.py`：新增 `get_chat_model()` 函数，按 `llm_flag` 返回 `ChatOllama` 或 `ChatOpenAI`(DeepSeek)
+- 修复 `rag.py` LCEL 链 bug：retriever 前加 `itemgetter("input")` 确保检索器收到纯字符串而非字典
+- 下一步计划：实现 `app_qa.py` 问答界面，将 RAG 服务接入 Streamlit 在线问答
+
+---
+
 ## [2026-05-18 00:10:00] 完成向量存储服务与多模型支持
 
 - 实现了 `vector_stores.py`：`VectorStorService` 类封装 ChromaDB 连接与检索，`get_retriever` 返回 LangChain 检索器（k=3）
