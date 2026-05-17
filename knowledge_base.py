@@ -111,7 +111,7 @@ class KnowledgeBaseService(object):
         md5_val = get_string_md5(data)
         # 如果该 MD5 已被处理过，跳过入库
         if check_md5(md5_val):
-            return False
+            return "已被处理过，跳过入库"
 
         # 使用文本分割器将长文本切分为多个有重叠的分块
         chunks = self.spliter.split_text(data)
@@ -131,10 +131,10 @@ class KnowledgeBaseService(object):
         self.chroma.add_texts(texts=chunks, metadatas=metadatas)
         # 记录 MD5 值，防止相同内容重复入库
         save_md5(md5_val)
-        return True
+        return "成功载入向量库库"
 
 
 if __name__ == "__main__":
     server = KnowledgeBaseService()
-    r = server.upload_by_str("周杰伦", "testfile")
+    r = server.upload_by_str("周杰轮", "testfile")
     print(r)
