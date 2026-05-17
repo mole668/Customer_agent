@@ -8,8 +8,8 @@ import hashlib
 import datetime
 import config_data as config
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_ollama import OllamaEmbeddings
 from langchain_chroma import Chroma
+import util
 
 
 def check_md5(md5_str):
@@ -73,12 +73,11 @@ class KnowledgeBaseService(object):
 
     def __init__(self):
         """
-        初始化知识库服务，创建 embedding 模型、文本分割器、ChromaDB 向量库实例
+        初始化知识库服务，根据 embedding_flag 选择 embedding 模型，
+        创建文本分割器、ChromaDB 向量库实例
         """
-        # 初始化 Ollama embedding 模型，用于将文本转换为向量
-        self.embeddings = OllamaEmbeddings(
-            model=config.embedding_model, base_url=config.ollama_base_url
-        )
+        # 根据 embedding_flag 选择对应的 embedding 模型
+        self.embeddings = util.get_embedding_model()
 
         # 初始化递归字符文本分割器，按分隔符优先级将长文本切分为重叠的块
         self.spliter = RecursiveCharacterTextSplitter(
