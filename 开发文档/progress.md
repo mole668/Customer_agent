@@ -1,3 +1,20 @@
+## [2026-05-18 00:50:00] 完成对话历史存储与 RAG 历史增强
+
+- 实现了 `file_history_store.py`：`ChatHistoryService` 类，基于 `FileChatMessageHistory` 以本地 JSON 文件持久化对话记录
+  - 按 `session_id` 隔离会话，支持 `add_user_message` / `add_ai_message` / `get_recent_history` / `clear`
+  - 通过 `history_flag=1` 选择本地文件存储，预留后续数据库存储扩展
+- 扩展 `config_data.py` 新增：
+  - `chat_history_dir="./chat_history"`、`history_max_rounds=5`
+  - `history_flag=1`（1=本地文件，后续扩展数据库）
+- 增强 `rag.py`：
+  - `RagService.__init__` 接受 `session_id` 参数，实例化 `ChatHistoryService`
+  - Prompt 模板新增 `{chat_history}` 占位符（历史对话 → 参考资料 → 用户问题）
+  - LCEL 链输入扩展为三项：context / input / chat_history
+  - `query()` 加载最近 N 轮历史 → 调用链 → 保存本轮 QA 对到历史文件
+- 下一步计划：实现 `app_qa.py` Streamlit 在线问答界面
+
+---
+
 ## [2026-05-18 00:35:00] 完成 RAG 检索增强生成服务
 
 - 实现了 `rag.py`：`RagService` 类封装完整 RAG 链路

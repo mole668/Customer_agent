@@ -8,6 +8,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough, RunnableLambda
 from vector_stores import VectorStorService
 from util import get_embedding_model, get_chat_model
+from file_history_store import ChatHistoryService
 
 
 def _format_docs(docs):
@@ -59,23 +60,31 @@ class RagService(object):
     """
     RAG 检索增强生成服务类
 
-    负责串联向量检索、Prompt 组装、LLM 生成三个环节，
-    根据用户问题从知识库中检索相关参考资料并生成回答
+    负责串联向量检索、历史对话、Prompt 组装、LLM 生成四个环节，
+    根据用户问题从知识库中检索相关参考资料，结合历史对话生成回答
 
     Attributes:
+        session_id (str): 会话唯一标识
         vector_service (VectorStorService): 向量检索服务实例
-        prompt_template (ChatPromptTemplate): 提示词模板
+        prompt_template (ChatPromptTemplate): 提示词模板（含 chat_history 占位）
         chat_model (BaseChatModel): LLM 聊天模型实例
+        history_service (ChatHistoryService): 对话历史服务实例
         chain (Runnable): LangChain LCEL 检索链
     """
 
-    def __init__(self):
+    def __init__(self, session_id="default"):
         """
-        初始化 RAG 服务，加载向量检索器、LLM 模型并构建检索链
+        初始化 RAG 服务，加载向量检索器、LLM 模型、对话历史服务并构建检索链
+
+        Args:
+            session_id (str): 会话唯一标识，用于区分不同用户的对话历史
         """
+        self.session_id = session_id
         # 初始化向量检索服务，使用配置中选定的 embedding 模型
         self.vector_service = VectorStorService(get_embedding_model())
-        # 构建服装客服场景的提示词模板
+        # 初始化对话历史服务，根据 session_id 关联独立的历史文件
+        self.history_service = ChatHistoryService(self.session_id)
+        # 构建服装客服场景的提示词模板，包含历史对话占位符
         self.prompt_template = ChatPromptTemplate.from_messages(
             [
                 (
@@ -87,7 +96,14 @@ class RagService(object):
                 ),
                 (
                     "human",
-                    ("参考资料：\n" "{context}\n\n" "用户问题：{input}\n" "回答："),
+                    (
+                        "历史对话：\n"
+                        "{chat_history}\n\n"
+                        "参考资料：\n"
+                        "{context}\n\n"
+                        "用户问题：{input}\n"
+                        "回答："
+                    ),
                 ),
             ]
         )
@@ -103,19 +119,20 @@ class RagService(object):
         链路流程：
             1. 通过 retriever 检索相关文档
             2. 将文档拼接为上下文字符串
-            3. 填入提示词模板
+            3. 填入提示词模板（含历史对话、参考资料、用户问题）
             4. 送入 LLM 生成回答
             5. 解析输出为纯文本字符串
 
         Returns:
-            Runnable: LCEL 检索链，可通过 invoke({"input": question}) 调用
+            Runnable: LCEL 检索链，可通过
+                      invoke({"input": question, "chat_history": history}) 调用
         """
         retriever = self.vector_service.get_retriever()
-        print(retriever)
         chain = (
             {
                 "context": itemgetter("input") | retriever | _format_docs,
-                "input": RunnablePassthrough(),
+                "input": itemgetter("input"),
+                "chat_history": itemgetter("chat_history"),
             }
             | self.prompt_template
             | RunnableLambda(_log_prompt)
@@ -126,7 +143,13 @@ class RagService(object):
 
     def query(self, question):
         """
-        执行 RAG 问答
+        执行 RAG 问答，结合历史对话和知识库检索生成回答
+
+        每次调用会：
+            1. 加载最近 N 轮历史对话文本
+            2. 检索知识库中的相关参考资料
+            3. 将历史 + 资料 + 问题组装为 Prompt 送入 LLM
+            4. 将本轮的问答对写入对话历史
 
         Args:
             question (str): 用户输入的问题
@@ -134,10 +157,19 @@ class RagService(object):
         Returns:
             str: LLM 生成的回答文本
         """
-        return self.chain.invoke({"input": question})
+        # 获取最近 N 轮对话的格式化文本
+        chat_history = self.history_service.get_recent_history()
+        # 调用 LCEL 链：传入问题和历史对话
+        answer = self.chain.invoke({"input": question, "chat_history": chat_history})
+        # 将本轮问答存入对话历史，供后续对话使用
+        self.history_service.add_user_message(question)
+        self.history_service.add_ai_message(answer)
+        return answer
 
 
 if __name__ == "__main__":
-    rag = RagService()
-    answer = rag.query("体重：145 斤，身高180cm，建议尺码是多少？")
+    rag = RagService(session_id="test_session")
+    answer = rag.query("我的朋友体重：145 斤，身高180cm，建议尺码是多少？")
+    print(answer)
+    answer = rag.query("我的朋友体重是多少公斤？")
     print(answer)

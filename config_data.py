@@ -9,6 +9,13 @@ collection_name = "knowledge_base"
 # 向量检索器返回的最大文档数量
 retriever_k = 3
 
+# 对话历史文件存放目录
+chat_history_dir = "./chat_history"
+# 注入 Prompt 的最近对话轮数（1 轮 = 1 问 + 1 答）
+history_max_rounds = 5
+# 对话历史存储方式标志：1=本地文件存储，后续可扩展 2=数据库存储
+history_flag = 1
+
 # 文本分割器参数：每个分块的最大字符数
 chunk_size = 1000
 # 文本分割器参数：相邻分块之间的重叠字符数
