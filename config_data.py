@@ -11,6 +11,8 @@ retriever_k = 3
 
 # 对话历史文件存放目录
 chat_history_dir = "./chat_history"
+# 对话历史文件名前缀，用于标识和过滤会话文件
+chat_history_file_prefix = "qachat"
 # 注入 Prompt 的最近对话轮数（1 轮 = 1 问 + 1 答）
 history_max_rounds = 5
 # 对话历史存储方式标志：1=本地文件存储，后续可扩展 2=数据库存储

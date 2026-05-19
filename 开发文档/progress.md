@@ -1,3 +1,20 @@
+## [2026-05-18 01:20:00] 完成在线问答界面与历史会话管理
+
+- 实现了 `app_qa.py`：Streamlit 在线问答界面
+  - `session_id` 使用当前日期时间生成（`YYYYmmdd_HHMMSS`）
+  - `@st.cache_resource` 按 session_id 缓存 RagService 实例
+  - `st.chat_message` / `st.chat_input` 标准聊天界面
+  - 侧边栏：`➕ 新建会话` 按钮 + `📋 历史会话` 列表（可点击切换）
+  - 首次加载 / 切换会话时从 `qachat_*.json` 文件恢复历史消息
+  - 每次问答后自动持久化到文件
+- 扩展 `config_data.py`：新增 `chat_history_file_prefix = "qachat"`
+- 更新 `file_history_store.py`：文件命名改为 `qachat_{session_id}.json`
+- Bug 修复：`get_rag_service` 移至侧边栏代码前定义，消除 NameError
+- 删除 `🗑️ 清空历史` 按钮
+- 下一步计划：整体联调测试，优化 Prompt 与回答质量
+
+---
+
 ## [2026-05-18 00:50:00] 完成对话历史存储与 RAG 历史增强
 
 - 实现了 `file_history_store.py`：`ChatHistoryService` 类，基于 `FileChatMessageHistory` 以本地 JSON 文件持久化对话记录

@@ -38,7 +38,8 @@ class ChatHistoryService(object):
         if config.history_flag == 1:
             # flag=1：使用本地文件存储
             self.file_path = os.path.join(
-                config.chat_history_dir, f"{self.session_id}.json"
+                config.chat_history_dir,
+                f"{config.chat_history_file_prefix}_{self.session_id}.json",
             )
             # 确保存储目录存在
             os.makedirs(config.chat_history_dir, exist_ok=True)
